@@ -114,13 +114,21 @@ export interface ProgressCheck {
 export interface RehabStage {
   name: string;
   goal: string;
-  /** Minimum days at this stage before the progress check unlocks. */
+  /** Recommended minimum days at this stage before moving on. */
   minDays: number;
   work: Dose[];
   avoid: Tag[];
   conditioning: string;
   /** Checks that must all pass to move to the next stage. Empty on the last stage. */
   checks: ProgressCheck[];
+}
+
+/** A published source behind a piece of rehab guidance, shown as a link in the app. */
+export interface Source {
+  title: string;
+  /** Who published it, e.g. "JOSPT clinical practice guideline, 2021" or "NHS". */
+  publisher: string;
+  url: string;
 }
 
 export interface Injury {
@@ -132,6 +140,8 @@ export interface Injury {
   redFlags: string[];
   /** What pain is acceptable for this injury, in plain words. */
   painNote: string;
+  /** Guidelines, reviews and patient pages the protocol is based on. */
+  sources: Source[];
   stages: [RehabStage, RehabStage, RehabStage, RehabStage];
 }
 

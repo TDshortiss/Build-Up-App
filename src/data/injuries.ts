@@ -1,7 +1,17 @@
-import type { Dose, Injury, InjuryId, ProgressCheck } from '../engine/types';
+import type { Dose, Injury, InjuryId, ProgressCheck, Source } from '../engine/types';
 
 const d = (ex: string, sets: number, reps: string, note?: string): Dose => ({ ex, sets, reps, note });
 const c = (id: string, label: string, how: string): ProgressCheck => ({ id, label, how });
+
+/* Sources. PubMed records, OrthoInfo (American Academy of Orthopaedic Surgeons) and NHS patient pages. */
+const pm = (pmid: number, title: string, publisher: string): Source => ({ title, publisher, url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/` });
+const aaos = (path: string, title: string): Source => ({ title, publisher: 'OrthoInfo, American Academy of Orthopaedic Surgeons', url: `https://www.orthoinfo.org/${path}/` });
+const nhs = (path: string, title: string): Source => ({ title, publisher: 'NHS', url: `https://www.nhs.uk/${path}/` });
+
+const SILBERNAGEL_2007 = pm(17307888, 'Continued sports activity, using a pain-monitoring model, during rehabilitation in patients with Achilles tendinopathy', 'Silbernagel et al., American Journal of Sports Medicine, 2007');
+const TENDON_DOSE = pm(37169370, 'Effect of resistance exercise dose components for tendinopathy management: a systematic review', 'Pavlova et al., British Journal of Sports Medicine, 2023');
+const NHS_SPRAINS = nhs('conditions/sprains-and-strains', 'Sprains and strains');
+const NHS_KNEE = nhs('symptoms/knee-pain', 'Knee pain');
 
 /** The pain-monitoring model used across every rehab protocol. */
 export const PAIN_GUIDE = [
@@ -15,6 +25,21 @@ export const PAIN_RULES = [
   'Pain should be the same or better the morning after. If it is worse, repeat the previous session instead of progressing.',
   'Two sessions in a row at 6/10 or higher means drop back a stage for a week.',
   'Swelling, limping, or pain that changes how you move is a stop sign at any number.',
+];
+
+/** What the pain guide and the stage-by-stage progress checks are based on. */
+export const PAIN_GUIDE_SOURCES: Source[] = [
+  SILBERNAGEL_2007,
+  pm(21084657, 'The majority of patients with Achilles tendinopathy recover fully when treated with exercise alone: a 5-year follow-up', 'Silbernagel et al., American Journal of Sports Medicine, 2011'),
+  TENDON_DOSE,
+];
+
+/** Where the general warning signs come from. */
+export const RED_FLAG_SOURCES: Source[] = [
+  pm(1554175, 'A study to develop clinical decision rules for the use of radiography in acute ankle injuries (Ottawa ankle rules)', 'Stiell et al., Annals of Emergency Medicine, 1992'),
+  pm(8594242, 'Prospective validation of a decision rule for the use of radiography in acute knee injuries (Ottawa knee rule)', 'Stiell et al., JAMA, 1996'),
+  { title: 'Low back pain and sciatica in over 16s (NG59)', publisher: 'NICE guideline', url: 'https://www.nice.org.uk/guidance/ng59' },
+  NHS_SPRAINS,
 ];
 
 export const GENERAL_RED_FLAGS = [
@@ -33,6 +58,11 @@ export const INJURIES: Injury[] = [
     summary: 'Aching along the inside edge of the shin bone that builds with running and jumping. It\'s a bone and muscle overload problem, so the fix is less impact and more calf and shin strength.',
     redFlags: ['Pain in one pinpoint spot on the bone (possible stress fracture)', 'Pain at rest or at night', 'Pain that is clearly worse each week despite less running'],
     painNote: 'Shin pain up to 3/10 during exercise is fine if it\'s gone by the next morning.',
+    sources: [
+      aaos('bodypart/kneelower-leg/shin-splints', 'Shin splints'),
+      nhs('conditions/shin-splints', 'Shin splints'),
+      pm(31098646, 'The diagnosis and management of medial tibial stress syndrome: an evidence update', 'Winters, Der Unfallchirurg, 2020'),
+    ],
     stages: [
       { name: 'Calm', goal: 'Settle the bone while you keep the calf and shin working.', minDays: 7,
         work: [d('calf-iso', 4, '45 s'), d('tib-raise', 3, '15'), d('sl-balance', 3, '30 s'), d('ankle-cars', 1, '10 each')],
@@ -65,6 +95,11 @@ export const INJURIES: Injury[] = [
     summary: 'Stretched or torn ligaments on the outside of the ankle. Balance and strength training afterward cuts the chance of spraining it again by roughly a third.',
     redFlags: ['You couldn\'t take four steps right after it happened, or can\'t now', 'Bone tenderness at the back edge of the ankle bones or at the base of the little-toe bone (needs an x-ray)', 'The ankle keeps giving way'],
     painNote: 'Mild aching up to 3/10 is fine. Swelling that increases after a session means you did too much.',
+    sources: [
+      pm(33789434, 'Lateral ankle ligament sprains: clinical practice guideline (2021 revision)', 'Martin et al., JOSPT, 2021'),
+      pm(29514819, 'Diagnosis, treatment and prevention of ankle sprains: an evidence-based clinical guideline', 'Vuurberg et al., British Journal of Sports Medicine, 2018'),
+      aaos('bodypart/foot-ankle/sprained-ankle', 'Sprained ankle'),
+    ],
     stages: [
       { name: 'Protect & move', goal: 'Get the swelling down and the ankle moving.', minDays: 5,
         work: [d('ankle-alphabet', 2, '1 alphabet'), d('ankle-cars', 1, '10 each'), d('calf-iso', 3, '30 s', 'On both feet'), d('sl-balance', 3, '20 s')],
@@ -97,6 +132,11 @@ export const INJURIES: Injury[] = [
     summary: 'Pain and stiffness in the tendon above the heel, often worst first thing in the morning. Tendons improve with progressive load, not rest.',
     redFlags: ['A pop or feeling of being kicked in the back of the heel (see a doctor today)', 'Suddenly unable to push off or rise onto your toes', 'Hot, red swelling'],
     painNote: 'Achilles pain up to 3/10 during loading is fine, as long as morning stiffness isn\'t worse the next day.',
+    sources: [
+      pm(29712543, 'Midportion Achilles tendinopathy: clinical practice guideline (2018 revision)', 'Martin et al., JOSPT, 2018'),
+      SILBERNAGEL_2007,
+      aaos('bodypart/foot-ankle/achilles-tendinitis', 'Achilles tendinitis'),
+    ],
     stages: [
       { name: 'Settle', goal: 'Calm the tendon with heavy holds instead of rest.', minDays: 7,
         work: [d('calf-iso', 5, '45 s', 'Single leg if you can'), d('soleus-raise', 3, '12', 'Slow'), d('calf-stretch', 2, '30 s')],
@@ -127,6 +167,11 @@ export const INJURIES: Injury[] = [
     summary: 'Sharp pain under the heel, worst with the first steps in the morning. High-load calf raises with the toes lifted are the most effective exercise.',
     redFlags: ['Heel pain after a fall or jump with bruising', 'Numbness or tingling in the foot', 'Pain in both heels along with joint pain elsewhere'],
     painNote: 'Some first-step morning pain is normal and should slowly fade. Keep it at 3/10 or less during exercise.',
+    sources: [
+      pm(38037331, 'Heel pain – plantar fasciitis: clinical practice guideline (2023 revision)', 'Koc et al., JOSPT, 2023'),
+      aaos('bodypart/foot-ankle/plantar-fasciitis-and-bone-spurs', 'Plantar fasciitis and bone spurs'),
+      nhs('symptoms/foot-pain/heel-pain', 'Heel pain'),
+    ],
     stages: [
       { name: 'Settle', goal: 'Ease morning pain and start loading gently.', minDays: 7,
         work: [d('plantar-stretch', 3, '30 s'), d('calf-stretch', 3, '30 s'), d('short-foot', 3, '10 s'), d('calf-iso', 3, '45 s')],
@@ -156,6 +201,11 @@ export const INJURIES: Injury[] = [
     summary: 'Dull pain around or behind the kneecap, worse on stairs, squats or after sitting. Hip and quad strength is the treatment.',
     redFlags: ['The knee locks or gives way', 'Large swelling, or pain that started with a twist or impact', 'You can\'t fully straighten the knee'],
     painNote: 'Front-of-knee pain up to 3/10 during exercise is OK if it calms within 24 hours.',
+    sources: [
+      pm(31475628, 'Patellofemoral pain: clinical practice guideline', 'Willy et al., JOSPT, 2019'),
+      aaos('bodypart/kneelower-leg/patellofemoral-pain-syndrome', 'Patellofemoral pain syndrome'),
+      NHS_KNEE,
+    ],
     stages: [
       { name: 'Calm', goal: 'Load the quads and hips in positions the knee tolerates.', minDays: 7,
         work: [d('wall-sit', 4, '30 s', 'Only as deep as is comfortable'), d('side-lying-abduction', 3, '15'), d('glute-bridge', 3, '12'), d('quad-set', 2, '10')],
@@ -185,6 +235,11 @@ export const INJURIES: Injury[] = [
     summary: 'Pain at the bottom of the kneecap that is worse with jumping and landing. Heavy, slow quad loading fixes it; rest alone does not.',
     redFlags: ['A sudden pop while jumping or landing', 'You can\'t straighten the leg against gravity', 'Large swelling'],
     painNote: 'Tendon pain up to 3/10 is OK while loading. Each morning do one single-leg decline squat: if it hurts more than yesterday, ease off.',
+    sources: [
+      pm(26390269, 'Patellar tendinopathy: clinical diagnosis, load management, and advice for challenging case presentations', 'Malliaras et al., JOSPT, 2015'),
+      TENDON_DOSE,
+      NHS_KNEE,
+    ],
     stages: [
       { name: 'Isometrics', goal: 'Heavy holds that ease tendon pain.', minDays: 7,
         work: [d('spanish-squat', 5, '45 s'), d('glute-bridge', 3, '12'), d('calf-iso', 3, '45 s')],
@@ -214,6 +269,11 @@ export const INJURIES: Injury[] = [
     summary: 'Sharp pain on the outside of the knee that shows up at the same point in a run or ride. Hip strength and smarter volume fix it; foam rolling alone does not.',
     redFlags: ['Swelling on the outside of the knee after a twist', 'The knee locks or catches', 'Numbness down the leg'],
     painNote: 'Stop a run before the pain usually starts. Keep everyday pain at 2/10 or less.',
+    sources: [
+      pm(22134205, 'Iliotibial band syndrome: evaluation and management', 'Strauss et al., Journal of the AAOS, 2011'),
+      pm(39247485, 'Effects of conservative treatment strategies for iliotibial band syndrome on pain and function in runners: a systematic review', 'Sanchez-Alvarado et al., Frontiers in Sports and Active Living, 2024'),
+      NHS_KNEE,
+    ],
     stages: [
       { name: 'Settle', goal: 'Cut the irritating volume and start hip strength.', minDays: 7,
         work: [d('isometric-abduction', 4, '30 s'), d('side-lying-abduction', 3, '15'), d('glute-bridge', 3, '12'), d('hip-cars', 1, '5 each')],
@@ -240,6 +300,11 @@ export const INJURIES: Injury[] = [
     summary: 'A stretched inner-knee ligament, usually from a hit or twist that pushed the knee inward. Most heal well with progressive strength work.',
     redFlags: ['You heard a pop and the knee swelled within a few hours (possible ACL tear)', 'The knee gives way or locks', 'You can\'t put weight on it'],
     painNote: 'Inner-knee aching up to 3/10 is fine. Avoid side-to-side stress on the knee until stage 3.',
+    sources: [
+      pm(34239952, 'Medial collateral ligament injury of the knee: a review on current concept and management', 'Vosoughi et al., Archives of Bone and Joint Surgery, 2021'),
+      aaos('bodypart/kneelower-leg/collateral-ligament-injuries', 'Collateral ligament injuries'),
+      NHS_SPRAINS,
+    ],
     stages: [
       { name: 'Protect & move', goal: 'Restore range and quad activation.', minDays: 7,
         work: [d('quad-set', 3, '10'), d('glute-bridge', 3, '12'), d('calf-iso', 3, '30 s'), d('sl-balance', 3, '20 s')],
@@ -268,6 +333,12 @@ export const INJURIES: Injury[] = [
     summary: 'A tear in the back of the thigh, usually while sprinting. The biggest risk is coming back too fast: re-injury rates are high without eccentric strength work.',
     redFlags: ['A pop at the sitting bone with a large bruise down the back of the thigh (possible tendon tear)', 'Still can\'t walk normally after 3 days'],
     painNote: 'Keep hamstring pain at 2/10 or less. Strains heal better with very little pain, unlike tendon problems.',
+    sources: [
+      pm(23536466, 'Acute hamstring injuries in Swedish elite football: a randomised controlled trial comparing two rehabilitation protocols', 'Askling et al., British Journal of Sports Medicine, 2013'),
+      pm(25794868, 'The preventive effect of the Nordic hamstring exercise on hamstring injuries in amateur soccer players', 'van der Horst et al., American Journal of Sports Medicine, 2015'),
+      aaos('bodypart/hip-thigh/hamstring-muscle-injuries', 'Hamstring muscle injuries'),
+      nhs('conditions/hamstring-injury', 'Hamstring injury'),
+    ],
     stages: [
       { name: 'Protect', goal: 'Gentle isometric loading while it heals.', minDays: 5,
         work: [d('ham-bridge-iso', 4, '30 s'), d('glute-bridge', 3, '12'), d('bird-dog', 2, '6 each')],
@@ -294,6 +365,11 @@ export const INJURIES: Injury[] = [
     summary: 'Pain on the inside of the thigh from kicking, skating or cutting. Copenhagen planks both treat it and stop it coming back.',
     redFlags: ['Lower-abdominal pain with coughing or sneezing (possible sports hernia)', 'Testicular pain or swelling', 'Deep hip pain with clicking or locking'],
     painNote: 'Groin pain up to 2–3/10 during exercises is OK.',
+    sources: [
+      pm(26031643, 'Doha agreement meeting on terminology and definitions in groin pain in athletes', 'Weir et al., British Journal of Sports Medicine, 2015'),
+      pm(29891614, 'The Adductor Strengthening Programme prevents groin problems among male football players', 'Harøy et al., British Journal of Sports Medicine, 2019'),
+      aaos('diseases--conditions/sports-injuries/sports-hernia-athletic-pubalgia', 'Sports hernia (athletic pubalgia)'),
+    ],
     stages: [
       { name: 'Settle', goal: 'Isometric groin loading.', minDays: 7,
         work: [d('adductor-squeeze', 5, '15 s'), d('glute-bridge', 3, '12'), d('side-plank', 3, '20 s'), d('bird-dog', 2, '6 each')],
@@ -320,6 +396,10 @@ export const INJURIES: Injury[] = [
     summary: 'Pain at the front of the hip from sprinting, kicking or skating. Gradual loading in a lifted-knee position brings it back.',
     redFlags: ['Deep groin pain with clicking, catching or locking (possible labral tear)', 'Teenagers with sudden front-of-hip pain after a sprint or kick (possible growth-plate injury)', 'Pain at night'],
     painNote: 'Keep hip flexor pain at 2/10 or less while it heals.',
+    sources: [
+      pm(33673896, 'Rehabilitation of soft tissue injuries of the hip and pelvis', 'Hammond et al., Clinics in Sports Medicine, 2021'),
+      NHS_SPRAINS,
+    ],
     stages: [
       { name: 'Settle', goal: 'Isometric loading.', minDays: 7,
         work: [d('hip-flexor-iso', 4, '20 s'), d('glute-bridge', 3, '12'), d('dead-bug', 3, '6 each')],
@@ -346,6 +426,12 @@ export const INJURIES: Injury[] = [
     summary: 'Most athletic back pain is a strained or irritated back, not damage. Movement and gradual loading help it recover faster than rest.',
     redFlags: ['Numbness around the groin or inner thighs, or new bladder or bowel trouble (go to the emergency room)', 'Weakness in a leg, or the foot slapping when you walk', 'Pain after a big fall, with fever, or with unexplained weight loss', 'Pain shooting below the knee with numbness'],
     painNote: 'Back pain up to 3/10 that settles within a day is fine. Keep moving; full rest usually slows recovery.',
+    sources: [
+      pm(28192789, 'Noninvasive treatments for acute, subacute, and chronic low back pain: a clinical practice guideline', 'Qaseem et al., American College of Physicians, Annals of Internal Medicine, 2017'),
+      { title: 'Low back pain and sciatica in over 16s: assessment and management (NG59)', publisher: 'NICE guideline', url: 'https://www.nice.org.uk/guidance/ng59' },
+      aaos('bodypart/back/low-back-pain', 'Low back pain'),
+      nhs('conditions/back-pain', 'Back pain'),
+    ],
     stages: [
       { name: 'Move', goal: 'Gentle motion and the McGill Big 3.', minDays: 5,
         work: [d('cat-camel', 1, '10'), d('mcgill-curl-up', 3, '5', '8 s holds'), d('side-plank', 3, '10 s', 'From the knees if needed'), d('bird-dog', 3, '6 each'), d('easy-walk', 1, '15 min')],
@@ -372,6 +458,11 @@ export const INJURIES: Injury[] = [
     summary: 'Pain at the top or side of the shoulder with overhead movement, throwing or swimming. Rotator cuff and shoulder-blade strength is the fix.',
     redFlags: ['The shoulder came out of joint or feels like it slips', 'You can\'t lift the arm after a fall (possible tear)', 'Numbness or tingling down the arm', 'Shoulder pain with chest pain or shortness of breath (seek care now)'],
     painNote: 'Shoulder pain up to 3/10 during exercise is fine if it settles within a day. Avoid painful overhead positions early on.',
+    sources: [
+      pm(37832814, 'A systematic review of clinical practice guidelines on the diagnosis and management of various shoulder disorders', 'Lowry et al., Archives of Physical Medicine and Rehabilitation, 2024'),
+      aaos('bodypart/shoulder/shoulder-impingementrotator-cuff-tendinitis', 'Shoulder impingement / rotator cuff tendinitis'),
+      nhs('symptoms/shoulder-pain', 'Shoulder pain'),
+    ],
     stages: [
       { name: 'Settle', goal: 'Pain-free cuff and shoulder-blade work.', minDays: 7,
         work: [d('side-lying-er', 3, '15'), d('scap-push-up', 3, '10', 'Against a wall if needed'), d('wall-slide', 2, '10', 'Pain-free range only'), d('open-book', 1, '8 each')],
@@ -398,6 +489,11 @@ export const INJURIES: Injury[] = [
     summary: 'Pain on the outside of the elbow when gripping or lifting with the palm down. Tendon loading exercises work; rest alone rarely does.',
     redFlags: ['Elbow swelling after a fall', 'Numbness in the ring and little fingers', 'You can\'t fully bend or straighten the elbow'],
     painNote: 'Elbow pain up to 3/10 during loading is fine if it isn\'t worse the next morning.',
+    sources: [
+      pm(33148599, 'Exercise interventions in lateral elbow tendinopathy have better outcomes than passive interventions: a systematic review and meta-analysis', 'Karanasios et al., British Journal of Sports Medicine, 2021'),
+      aaos('bodypart/elbow/tennis-elbow-lateral-epicondylitis', 'Tennis elbow (lateral epicondylitis)'),
+      nhs('conditions/tennis-elbow', 'Tennis elbow'),
+    ],
     stages: [
       { name: 'Settle', goal: 'Isometric holds to ease pain.', minDays: 7,
         work: [d('wrist-iso', 5, '45 s'), d('forearm-rotation', 2, '10', 'Light'), d('wrist-mobility', 1, '10')],
@@ -424,6 +520,11 @@ export const INJURIES: Injury[] = [
     summary: 'Pain on the inside of the elbow from gripping, swinging or throwing. Loading the forearm flexors is the treatment.',
     redFlags: ['A sudden pop or sharp pain on the inside of the elbow while throwing (possible ligament injury, stop throwing)', 'Numbness or tingling in the ring and little fingers', 'Under 18 with inner-elbow pain from throwing (see a doctor first, growth plates are involved)'],
     painNote: 'Elbow pain up to 3/10 during loading is fine if it isn\'t worse the next morning.',
+    sources: [
+      pm(26001427, 'Medial epicondylitis: evaluation and management', 'Amin et al., Journal of the AAOS, 2015'),
+      TENDON_DOSE,
+      aaos('bodypart/elbow/elbow-injuries-in-the-throwing-athlete', 'Elbow injuries in the throwing athlete'),
+    ],
     stages: [
       { name: 'Settle', goal: 'Isometric holds and rest from throwing or swinging.', minDays: 7,
         work: [d('wrist-iso', 5, '45 s', 'Push the palm up into the other hand'), d('forearm-rotation', 2, '10', 'Light'), d('wrist-mobility', 1, '10')],
@@ -450,6 +551,10 @@ export const INJURIES: Injury[] = [
     summary: 'A stretched wrist ligament, often from a fall onto an outstretched hand.',
     redFlags: ['Pain in the hollow at the base of the thumb after a fall (possible scaphoid fracture, needs an x-ray)', 'Visible deformity', 'Numbness, or you can\'t grip at all'],
     painNote: 'Wrist pain up to 3/10 is fine. Avoid putting weight through the hand until stage 2.',
+    sources: [
+      aaos('bodypart/hand-wrist/wrist-sprains', 'Wrist sprains'),
+      NHS_SPRAINS,
+    ],
     stages: [
       { name: 'Protect', goal: 'Gentle motion and grip.', minDays: 5,
         work: [d('wrist-iso', 3, '30 s', 'Easy effort, all four directions'), d('forearm-rotation', 2, '10', 'No weight')],
