@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { GENERAL_RED_FLAGS, INJURY, PAIN_GUIDE, PAIN_RULES } from '../data/injuries';
+import { ask } from '../components/ConfirmHost';
+import { GENERAL_RED_FLAGS, INJURIES, INJURY, PAIN_GUIDE, PAIN_GUIDE_SOURCES, PAIN_RULES, RED_FLAG_SOURCES } from '../data/injuries';
 import { fmtShort, today } from '../engine/dates';
 import { painHistory, rehabStatus } from '../engine/resolve';
-import type { AppState, InjuryEntry, InjuryId, RehabState } from '../engine/types';
+import type { AppState, InjuryEntry, InjuryId, RehabState, Source } from '../engine/types';
 import { update } from '../state/store';
 
 export function Rehab({ state }: { state: AppState }) {
@@ -15,6 +16,9 @@ export function Rehab({ state }: { state: AppState }) {
           <h1>Pain guide & progress</h1>
         </div>
       </header>
+      <p className="fine" style={{ marginTop: -8, marginBottom: 16 }}>
+        Based on published clinical guidelines and research. <a href="#rehab-sources" onClick={e => { e.preventDefault(); document.getElementById('rehab-sources')?.scrollIntoView({ behavior: 'smooth' }); }}>See all sources</a>
+      </p>
 
       <section className="card" style={{ marginBottom: 20 }}>
         <h3>The pain guide</h3>
@@ -22,6 +26,7 @@ export function Rehab({ state }: { state: AppState }) {
           {PAIN_GUIDE.map(g => <div key={g.range} className={g.tone}><b>{g.range} · {g.name}</b><span>{g.body}</span></div>)}
         </div>
         <ul className="rules">{PAIN_RULES.map(r => <li key={r}>{r}</li>)}</ul>
+        <SourceList sources={PAIN_GUIDE_SOURCES} heading="Sources for the pain guide" />
       </section>
 
       {injuries.length === 0 && <p className="note">No injuries in your plan. If something starts hurting, add it from the Me tab and your plan will adjust.</p>}
@@ -32,8 +37,34 @@ export function Rehab({ state }: { state: AppState }) {
       <section className="card" style={{ marginTop: 20 }}>
         <h3>Stop and see a professional if</h3>
         <ul className="flags">{GENERAL_RED_FLAGS.map(f => <li key={f}>{f}</li>)}</ul>
+        <SourceList sources={RED_FLAG_SOURCES} heading="Sources for these warning signs" />
         <p className="fine">Build Up gives general training information and is not a substitute for a doctor, physio or athletic trainer.</p>
       </section>
+
+      <section className="card" id="rehab-sources" style={{ marginTop: 20 }}>
+        <h3>Sources</h3>
+        <p className="fine">Every rehab protocol in Build Up is based on these clinical practice guidelines, research papers and patient information pages. Tap one to read it.</p>
+        <SourceList sources={PAIN_GUIDE_SOURCES} heading="Pain guide and progress checks" />
+        <SourceList sources={RED_FLAG_SOURCES} heading="Warning signs" />
+        {INJURIES.map(i => <SourceList key={i.id} sources={i.sources} heading={`${i.name} (${i.aka})`} />)}
+      </section>
+    </div>
+  );
+}
+
+/** A list of linked citations. Links open in the browser (Safari in the iPhone app). */
+function SourceList({ sources, heading }: { sources: Source[]; heading: string }) {
+  return (
+    <div className="sources">
+      <b>{heading}</b>
+      <ol>
+        {sources.map(s => (
+          <li key={s.url}>
+            <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a>
+            <span>{s.publisher}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
@@ -55,8 +86,21 @@ function InjuryCard({ inj, state }: { inj: InjuryEntry; state: AppState }) {
   const [msg, setMsg] = useState<string | null>(null);
   const history = painHistory(state, inj.id).slice(-21);
 
-  const submitCheck = () => {
+  const nextName = def.stages[Math.min(3, st.stage + 1)].name;
+  const notReadyReason = st.readyToProgress ? null
+    : st.waitDays > 0
+      ? `Most people need at least ${stage.minDays} days at this stage, and you're on day ${st.daysAtStage + 1}. Tissues need time to adapt, even when it feels good.`
+      : 'Your recent pain ratings at this stage average more than 3/10, which usually means it needs more time here.';
+
+  const submitCheck = async () => {
     const passed = stage.checks.every(c => results[c.id]);
+    if (passed && notReadyReason) {
+      const go = await ask(`You passed every check. ${notReadyReason} Move on to stage ${st.stage + 2} anyway?`, { yes: 'Move on' });
+      if (!go) {
+        setMsg(`OK, staying at stage ${st.stage + 1} for now. Your ticks are kept, so save again when you're ready.`);
+        return;
+      }
+    }
     setRehab(inj.id, prev => ({
       ...prev,
       checks: [...prev.checks, { date: today(), stage: st.stage, results, passed }],
@@ -64,7 +108,7 @@ function InjuryCard({ inj, state }: { inj: InjuryEntry; state: AppState }) {
     }));
     setResults({});
     setMsg(passed
-      ? `Passed. You're on to stage ${st.stage + 2}: ${def.stages[Math.min(3, st.stage + 1)].name}. Your sessions have been updated.`
+      ? `Passed. You're on to stage ${st.stage + 2}: ${nextName}. Your sessions have been updated.`
       : 'Not quite yet. That\'s normal. Keep going with this stage and try again in a few days.');
   };
 
@@ -106,21 +150,23 @@ function InjuryCard({ inj, state }: { inj: InjuryEntry; state: AppState }) {
         {!st.isLast && (
           <div className="stack" style={{ gap: 10 }}>
             <b>Progress check: stage {st.stage + 1} to {st.stage + 2}</b>
-            {!st.checkUnlocked && (
-              <p className="fine">
-                {st.waitDays > 0 ? `Unlocks in ${st.waitDays} ${st.waitDays === 1 ? 'day' : 'days'}. Tissues need time at each stage, even when it feels good.` : 'Unlocks when your recent pain ratings average 3/10 or less.'}
-              </p>
-            )}
+            <p className="fine">
+              {st.readyToProgress
+                ? 'You\'ve had enough time at this stage. Try each test, tick the ones you pass, then save.'
+                : st.waitDays > 0
+                  ? `Best done after ${st.waitDays} more ${st.waitDays === 1 ? 'day' : 'days'} at this stage, but you can try the tests any time.`
+                  : 'Best done once your recent pain ratings average 3/10 or less, but you can try the tests any time.'}
+            </p>
             <div className="checks">
               {stage.checks.map(c => (
                 <label key={c.id}>
-                  <input type="checkbox" disabled={!st.checkUnlocked} checked={!!results[c.id]} onChange={e => setResults(p => ({ ...p, [c.id]: e.target.checked }))} />
+                  <input type="checkbox" checked={!!results[c.id]} onChange={e => setResults(p => ({ ...p, [c.id]: e.target.checked }))} />
                   <span>{c.label}{c.how && <small>{c.how}</small>}</span>
                 </label>
               ))}
             </div>
             <div className="row">
-              <button className="btn small" disabled={!st.checkUnlocked} onClick={submitCheck}>Save check</button>
+              <button className="btn small" onClick={submitCheck}>Save check</button>
               {st.stage > 0 && !st.suggestRegress && <button className="linkbtn warn" onClick={() => moveStage(-1)}>It's getting worse: drop back a stage</button>}
             </div>
           </div>
@@ -133,6 +179,7 @@ function InjuryCard({ inj, state }: { inj: InjuryEntry; state: AppState }) {
         <summary className="linkbtn" style={{ cursor: 'pointer' }}>Warning signs for {def.name.toLowerCase()}</summary>
         <ul className="flags" style={{ marginTop: 8 }}>{def.redFlags.map(f => <li key={f}>{f}</li>)}</ul>
       </details>
+      <SourceList sources={def.sources} heading={`Sources for this ${def.name.toLowerCase()} plan`} />
     </section>
   );
 }

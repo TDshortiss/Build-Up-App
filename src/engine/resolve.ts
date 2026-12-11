@@ -146,8 +146,11 @@ export function tierOf(state: AppState): Tier {
 export interface RehabStatus {
   stage: number;
   daysAtStage: number;
-  checkUnlocked: boolean;
-  /** Days until the check unlocks. */
+  /** True when the recommended time at this stage has passed and recent pain is low enough to move on. */
+  readyToProgress: boolean;
+  /** Recent pain ratings at this stage average 3/10 or less (or there are none yet). */
+  painOk: boolean;
+  /** Days left of the recommended minimum time at this stage. */
   waitDays: number;
   recentPain: number[];
   suggestRegress: boolean;
@@ -172,7 +175,8 @@ export function rehabStatus(state: AppState, id: InjuryId, todayIso: string): Re
   return {
     stage,
     daysAtStage,
-    checkUnlocked: stage < 3 && daysAtStage >= def.minDays && painOk,
+    readyToProgress: stage < 3 && daysAtStage >= def.minDays && painOk,
+    painOk,
     waitDays: Math.max(0, def.minDays - daysAtStage),
     recentPain: recent,
     suggestRegress: stage > 0 && last2.length === 2 && last2.every(h => h.pain >= 6 && h.date >= r.stageStartedAt),
