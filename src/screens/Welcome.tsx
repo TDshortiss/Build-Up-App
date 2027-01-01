@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Chevron, Effort } from '../components/ui';
 import { pendingInvite } from '../state/referrals';
 import { isNative } from '../state/native';
+import { isIOSDevice, STORE_LINKS } from '../components/InstallPrompt';
 import { sendReset, setNewPassword, signIn, signUp } from '../state/session';
 
 export function Welcome({ onStart }: { onStart: (mode: 'signup' | 'signin') => void }) {
@@ -20,6 +21,9 @@ export function Welcome({ onStart }: { onStart: (mode: 'signup' | 'signin') => v
         {pendingInvite() && <p className="invite-banner"><b>A friend invited you.</b> Create an account and finish your first workout, and you both get bonus XP.</p>}
         <button className="btn block" onClick={() => onStart('signup')}>Get started</button>
         <button className="btn ghost block" onClick={() => onStart('signin')}>I already have an account</button>
+        {!isNative() && isIOSDevice() && STORE_LINKS.ios && (
+          <p className="fine" style={{ textAlign: 'center' }}>On iPhone? <a href={STORE_LINKS.ios} target="_blank" rel="noreferrer">Get the app on the App Store</a></p>
+        )}
         <p className="fine" style={{ textAlign: 'center' }}>
           <a href="#terms">Terms</a> · <a href="#privacy">Privacy</a> · Not medical advice
         </p>

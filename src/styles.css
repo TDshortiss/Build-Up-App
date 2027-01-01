@@ -95,6 +95,7 @@ nav.bottom button[aria-current="page"] { color: var(--accent); }
 }
 
 /* ---------- Buttons & inputs ---------- */
+a.btn { text-decoration: none; }
 .btn { border: 0; border-radius: 999px; padding: 12px 24px; font-family: var(--display); font-weight: 600; font-size: 18px; letter-spacing: .05em; text-transform: uppercase; background: var(--accent); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }

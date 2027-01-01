@@ -173,8 +173,8 @@ export function App() {
       {showInstall && (
         <div className="wrap" style={{ paddingBottom: 0 }}>
           <div className="banner" style={{ marginBottom: 0 }}>
-            <span style={{ flex: 1 }}>Add Build Up to your Home Screen for one-tap training.</span>
-            <button className="btn" onClick={() => setInstallOpen(true)}>{install.can ? 'Install' : 'Show me'}</button>
+            <span style={{ flex: 1 }}>{install.store ? 'Get the Build Up app for one-tap training.' : 'Add Build Up to your Home Screen for one-tap training.'}</span>
+            <button className="btn" onClick={() => setInstallOpen(true)}>{install.store ? 'Get it' : install.can ? 'Install' : 'Show me'}</button>
             <button className="x" onClick={dismissInstall} aria-label="Dismiss"><Close /></button>
           </div>
         </div>
