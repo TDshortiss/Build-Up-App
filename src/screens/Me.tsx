@@ -16,7 +16,7 @@ const GOAL_LABEL = { rehab: 'Injury rehab', offseason: 'Off-season', inseason: '
 
 export function Me({ state, session, progress, onEdit, onRank, onStreak, install, onInstall, onInvite }: {
   state: AppState; session: Session; progress: Progress; onEdit: () => void; onRank: () => void; onStreak: () => void;
-  install: { available: boolean; can: boolean };
+  install: { available: boolean; can: boolean; store: string | null; platform: string };
   onInstall: () => void;
   onInvite: () => void;
 }) {
@@ -113,7 +113,7 @@ export function Me({ state, session, progress, onEdit, onRank, onStreak, install
               <button className="linkbtn" onClick={() => update(s => ({ ...s, swaps: {} }))}>Reset swaps</button>
             </div>
           )}
-          {install.available && <button className="btn dark" onClick={onInstall}>{install.can ? 'Install the app' : 'Add to Home Screen'}</button>}
+          {install.available && <button className="btn dark" onClick={onInstall}>{install.store ? (install.platform === 'android' ? 'Get it on Google Play' : 'Get the iPhone app') : install.can ? 'Install the app' : 'Add to Home Screen'}</button>}
         </section>
 
         {/* Apple doesn't allow "coming soon" features or paid plans sold outside the App Store, so the app hides this until Pro uses In-App Purchase. */}

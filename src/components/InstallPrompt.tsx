@@ -5,11 +5,13 @@ import { Sheet } from './ui';
 /*
  * "Add Build Up to your Home Screen", shown once per device after someone has an account.
  *
- * When Build Up is in the app stores, put the links here. A platform with a link gets a store button in place of the
- * Home Screen steps, and everything else (when it shows, dismissing, hiding inside the installed app) stays the same.
+ * A platform with a store link gets a store button in place of the Home Screen steps, and everything else (when it
+ * shows, dismissing, hiding inside the installed app) stays the same. The iPhone app went live on 2027-01-01.
  */
+export const APP_STORE_ID = '6839466046';
 export const STORE_LINKS: { ios: string | null; android: string | null } = {
-  ios: null,
+  // No country in the link, so Apple opens each visitor's own App Store.
+  ios: `https://apps.apple.com/app/build-up-training/id${APP_STORE_ID}`,
   android: null,
 };
 
@@ -26,10 +28,22 @@ function detect(): Platform {
   const ua = navigator.userAgent;
   // Instagram, Facebook, TikTok and similar open links in their own browser, which can't add to the Home Screen.
   if (/Instagram|FBAN|FBAV|FB_IAB|musical_ly|TikTok|Snapchat|Line\/|LinkedInApp|Twitter/i.test(ua)) return 'in-app';
-  const ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  if (ios) return /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) ? 'ios-other' : 'ios-safari';
+  if (isIOSDevice()) return /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) ? 'ios-other' : 'ios-safari';
   if (/android/i.test(ua)) return 'android';
   return 'desktop';
+}
+
+/** iPhone or iPad, including in-app browsers like Instagram's on an iPhone. */
+export function isIOSDevice(): boolean {
+  const ua = navigator.userAgent;
+  return /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
+/** The store link for this platform, if Build Up is in that store. App Store links also open from in-app browsers. */
+export function storeLink(platform: Platform): string | null {
+  if (platform.startsWith('ios') || (platform === 'in-app' && !forced && isIOSDevice())) return STORE_LINKS.ios;
+  if (platform === 'android') return STORE_LINKS.android;
+  return null;
 }
 
 export function isStandalone(): boolean {
@@ -58,6 +72,8 @@ export interface Install {
   can: boolean;
   /** Something useful to show: a store link, an install button or the steps for this browser. */
   available: boolean;
+  /** App Store or Google Play link for this device, when Build Up is in that store. */
+  store: string | null;
   /** Ask the browser to install. Resolves true if the person accepted. */
   prompt: () => Promise<boolean>;
   forcedTick: number;
@@ -79,10 +95,10 @@ export function useInstall(): Install {
   const platform = forced?.platform ?? detect();
   const standalone = !forced && (installed || isStandalone());
   const can = forced ? forced.can : !!evt && !standalone;
-  const store = platform.startsWith('ios') ? STORE_LINKS.ios : platform === 'android' ? STORE_LINKS.android : null;
+  const store = storeLink(platform);
   const available = !standalone && (!!store || can || platform !== 'desktop');
   return {
-    platform, standalone, can, available, forcedTick: tick,
+    platform, standalone, can, available, store, forcedTick: tick,
     prompt: async () => {
       if (!evt) return false;
       await evt.prompt();
@@ -145,8 +161,7 @@ function HomeScreenArt() {
 export function InstallSheet({ install, onClose }: { install: Install; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const close = () => { markSeen(); onClose(); };
-  const { platform } = install;
-  const store = platform.startsWith('ios') ? STORE_LINKS.ios : platform === 'android' ? STORE_LINKS.android : null;
+  const { platform, store } = install;
 
   let body: ReactNode;
   if (store) {
@@ -195,11 +210,11 @@ export function InstallSheet({ install, onClose }: { install: Install; onClose: 
       <div className="install-hero">
         <HomeScreenArt />
         <div className="stack" style={{ gap: 6 }}>
-          <p className="install-lead">Train from your Home Screen.</p>
+          <p className="install-lead">{store ? 'Build Up is on the App Store.' : 'Train from your Home Screen.'}</p>
           <ul className="install-why">
-            <li>Opens full screen, one tap away</li>
+            {store ? <li>Free, and you sign in with this same account</li> : <li>Opens full screen, one tap away</li>}
             <li>Works offline at the gym</li>
-            <li>Your streak is right there every day</li>
+            {store ? <li>Daily workout reminders</li> : <li>Your streak is right there every day</li>}
           </ul>
         </div>
       </div>
